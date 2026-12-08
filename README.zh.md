@@ -142,8 +142,8 @@ cordis.patch.yml（主配置）
 ### 方式一：DSH 插件管理器安装（官方方式）
 
 ```bash
-dsh plugin --profile web add github:Classicoke/cleverer-dsh
-# headless 用户：  dsh plugin --profile headless add github:Classicoke/cleverer-dsh
+dsh plugin --profile web add github:chenssyonly/cleverer-dsh-fixed#master-fixed
+# headless 用户：  dsh plugin --profile headless add github:chenssyonly/cleverer-dsh-fixed#master-fixed
 ```
 
 无需构建——命令跑完插件和技能直接可用。卸载：
@@ -157,11 +157,11 @@ dsh plugin --profile web remove cleverer-dsh
 在 PowerShell 里粘贴这一行（自动下载发布包 → 解压 → 安装 → 清理临时文件）：
 
 ```powershell
-$u = 'https://github.com/Classicoke/cleverer-dsh/archive/refs/tags/v1.2.zip'
+$u = 'https://github.com/chenssyonly/cleverer-dsh-fixed/archive/refs/heads/master-fixed.zip'
 $z = "$env:TEMP\cleverer-dsh.zip"; $d = "$env:TEMP\cleverer-dsh-install"
 Invoke-WebRequest $u -OutFile $z
 Expand-Archive $z $d -Force
-pwsh -File "$d\cleverer-dsh-1.2\install.ps1"
+pwsh -File "$d\cleverer-dsh-fixed-master-fixed\install.ps1"
 Remove-Item $z, $d -Recurse -Force
 ```
 

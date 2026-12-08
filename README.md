@@ -145,8 +145,8 @@ The board layout makes plugin cooperation structural: the discipline group share
 ### Option 1: via DSH's plugin manager (official)
 
 ```bash
-dsh plugin --profile web add github:Classicoke/cleverer-dsh
-# headless instead:  dsh plugin --profile headless add github:Classicoke/cleverer-dsh
+dsh plugin --profile web add github:chenssyonly/cleverer-dsh-fixed#master-fixed
+# headless instead:  dsh plugin --profile headless add github:chenssyonly/cleverer-dsh-fixed#master-fixed
 ```
 
 No build step — plugins and skills are ready as soon as the command finishes. Uninstall:
@@ -160,11 +160,11 @@ dsh plugin --profile web remove cleverer-dsh
 Paste this into PowerShell (auto-downloads the release zip → extracts → installs → cleans up):
 
 ```powershell
-$u = 'https://github.com/Classicoke/cleverer-dsh/archive/refs/tags/v1.2.zip'
+$u = 'https://github.com/chenssyonly/cleverer-dsh-fixed/archive/refs/heads/master-fixed.zip'
 $z = "$env:TEMP\cleverer-dsh.zip"; $d = "$env:TEMP\cleverer-dsh-install"
 Invoke-WebRequest $u -OutFile $z
 Expand-Archive $z $d -Force
-pwsh -File "$d\cleverer-dsh-1.2\install.ps1"
+pwsh -File "$d\cleverer-dsh-fixed-master-fixed\install.ps1"
 Remove-Item $z, $d -Recurse -Force
 ```
 
