@@ -2,6 +2,41 @@
 
 English | [中文](README.zh.md)
 
+> ### 🔧 Fork notice — DSH v4 compatibility fix
+>
+> This is a fork of [Classicoke/cleverer-dsh](https://github.com/Classicoke/cleverer-dsh).
+> It carries **one fix** required by current DSH releases (v4 session format);
+> all other code is unchanged upstream.
+>
+> **Symptom** — installing the upstream bundle fails on its first turn with:
+>
+> ```text
+> 本轮运行失败 format v4 message requires a producer-owned source kind UNKNOWN
+> ```
+>
+> **Cause** — DSH v4 rejects any message whose `source.kind` is the literal string
+> `'plugin'`. The v3→v4 session migration rewrites the legacy
+> `{ kind: 'plugin', plugin: <name> }` shape, but a message **injected by a plugin at
+> runtime** never passes through that migration, so the validator rejects it.
+>
+> **Fix** — every message-injecting plugin now uses a producer-owned kind derived from
+> its own name:
+>
+> ```diff
+> - { kind: 'plugin', plugin: <name> }
+> + { kind: <name> }
+> ```
+>
+> Seven files touched — `anti-stuck`, `discipline-hub`, `dsh-cordis-discipline`,
+> `dsh-env-triage`, `dsh-memory` (2 sites), `dsh-plan-discipline`, `dsh-skill-loader`.
+> No behavior changes beyond the source kind.
+>
+> **Install this fork** instead of upstream:
+>
+> ```bash
+> dsh plugin --profile web add github:chenssyonly/cleverer-dsh-fixed#master-fixed
+> ```
+
 A plugin suite that makes [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) actually smart — execution discipline, practical tools, and a skill library, installed in one shot.
 
 ---

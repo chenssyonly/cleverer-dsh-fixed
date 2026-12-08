@@ -2,6 +2,38 @@
 
 [English](README.md) | 中文
 
+> ### 🔧 Fork 说明 — DSH v4 兼容修复
+>
+> 本仓库 fork 自 [Classicoke/cleverer-dsh](https://github.com/Classicoke/cleverer-dsh)，
+> 只带 **一处修复**（适配当前 DSH 的 v4 会话格式），其余代码与原版一致。
+>
+> **现象** — 安装原版后第一个 turn 就失败：
+>
+> ```text
+> 本轮运行失败 format v4 message requires a producer-owned source kind UNKNOWN
+> ```
+>
+> **根因** — DSH v4 拒绝任何 `source.kind` 等于字面量 `'plugin'` 的消息。v3→v4 的会话
+> 迁移会把旧的 `{ kind: 'plugin', plugin: <name> }` 形状改写掉，但**插件在运行时注入**
+> 的消息根本不经过那次迁移，于是被校验器拒绝。
+>
+> **修复** — 所有注入消息的插件改用「由插件自身名字派生的 producer-owned kind」：
+>
+> ```diff
+> - { kind: 'plugin', plugin: <name> }
+> + { kind: <name> }
+> ```
+>
+> 共 7 个文件 — `anti-stuck`、`discipline-hub`、`dsh-cordis-discipline`、
+> `dsh-env-triage`、`dsh-memory`（2 处）、`dsh-plan-discipline`、`dsh-skill-loader`。
+> 除 source kind 外行为零变化。
+>
+> **请安装本 fork**（而非原版）：
+>
+> ```bash
+> dsh plugin --profile web add github:chenssyonly/cleverer-dsh-fixed#master-fixed
+> ```
+
 让 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) 变聪明的插件套件——把执行纪律、实用工具和技能库一次性装进 DSH。
 
 ---
