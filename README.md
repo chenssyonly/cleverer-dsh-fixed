@@ -1,163 +1,160 @@
 # cleverer-dsh
 
-English | [中文](README.zh.md)
+[English](README.en.md) | 中文
 
-> ### 🔧 Fork notice — DSH v4 compatibility fix
+> ### 🔧 Fork 说明 — DSH v4 兼容修复
 >
-> This is a fork of [Classicoke/cleverer-dsh](https://github.com/Classicoke/cleverer-dsh).
-> It carries **one fix** required by current DSH releases (v4 session format);
-> all other code is unchanged upstream.
+> 本仓库 fork 自 [Classicoke/cleverer-dsh](https://github.com/Classicoke/cleverer-dsh)，
+> 只带 **一处修复**（适配当前 DSH 的 v4 会话格式），其余代码与原版一致。
 >
-> **Symptom** — installing the upstream bundle fails on its first turn with:
+> **现象** — 安装原版后第一个 turn 就失败：
 >
 > ```text
 > 本轮运行失败 format v4 message requires a producer-owned source kind UNKNOWN
 > ```
 >
-> **Cause** — DSH v4 rejects any message whose `source.kind` is the literal string
-> `'plugin'`. The v3→v4 session migration rewrites the legacy
-> `{ kind: 'plugin', plugin: <name> }` shape, but a message **injected by a plugin at
-> runtime** never passes through that migration, so the validator rejects it.
+> **根因** — DSH v4 拒绝任何 `source.kind` 等于字面量 `'plugin'` 的消息。v3→v4 的会话
+> 迁移会把旧的 `{ kind: 'plugin', plugin: <name> }` 形状改写掉，但**插件在运行时注入**
+> 的消息根本不经过那次迁移，于是被校验器拒绝。
 >
-> **Fix** — every message-injecting plugin now uses a producer-owned kind derived from
-> its own name:
+> **修复** — 所有注入消息的插件改用「由插件自身名字派生的 producer-owned kind」：
 >
 > ```diff
 > - { kind: 'plugin', plugin: <name> }
 > + { kind: <name> }
 > ```
 >
-> Seven files touched — `anti-stuck`, `discipline-hub`, `dsh-cordis-discipline`,
-> `dsh-env-triage`, `dsh-memory` (2 sites), `dsh-plan-discipline`, `dsh-skill-loader`.
-> No behavior changes beyond the source kind.
+> 共 7 个文件 — `anti-stuck`、`discipline-hub`、`dsh-cordis-discipline`、
+> `dsh-env-triage`、`dsh-memory`（2 处）、`dsh-plan-discipline`、`dsh-skill-loader`。
+> 除 source kind 外行为零变化。
 >
-> **Install this fork** instead of upstream:
+> **请安装本 fork**（而非原版）：
 >
 > ```bash
 > dsh plugin --profile web add github:chenssyonly/cleverer-dsh-fixed#master-fixed
 > ```
 
-A plugin suite that makes [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) actually smart — execution discipline, practical tools, and a skill library, installed in one shot.
+让 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) 变聪明的插件套件——把执行纪律、实用工具和技能库一次性装进 DSH。
 
 ---
 
-## ✨ Feature Highlights
+## ✨ 功能总结
 
-| Icon | Feature |
+| 图标 | 功能 |
 |---|---|
-| ⚡ | **Faster & cheaper (measured)**: same task vs bare DSH — **49% faster**, 44% fewer estimated tokens (small sample, not yet broadly tested) |
-| 🧠 | **Execution discipline**: automatic failure interception, forced reflection, task-planning reminders, memory dedup, experience auto-distilled into skills |
-| 🛠️ | **Ready-made tools**: instant multi-directory file lookup + 9-point environment health check — stop guessing |
-| 📦 | **One-command install/uninstall** via DSH's own plugin manager |
-| 🧪 | **478 unit tests green**, statement & line coverage 100%; pure code, **zero dependencies**, never touches DSH itself |
-| 📚 | **6 built-in skills**: 6-step error handling, error lookup table, fast file lookup, root-cause debugging, local-first, plan-before-execute |
+| ⚡ | **实测更快更省**：同一任务对比裸 DSH，**速度提升 49%**、估算 token -44%（小样本，未大规模测试） |
+| 🧠 | **执行纪律**：失败自动拦截、强制反思、任务规划提醒、记忆自动去重、经验自动沉淀成技能 |
+| 🛠️ | **开箱即用工具**：秒级找文件 + 9 项环境体检，遇到问题不再靠猜 |
+| 📦 | **一条命令安装/卸载**（走 DSH 自带插件管理器） |
+| 🧪 | **478 项单元测试全绿**，语句/行覆盖率 100%；纯代码、零依赖，不碰 DSH 本体 |
+| 📚 | **6 个内置技能**：错误处理六步法、错误速查表、快速找文件、根因排查、本地优先、先计划再执行 |
 
 ---
 
-## Measured results
+## 效果对比
 
-We ran the same real task (analyzing a software packaging log) on **DSH with this suite** vs a **bare DSH** (nothing installed):
+我们用同一个真实任务（分析一份软件打包日志），分别跑**装了本套件的 DSH** 和**什么都没装的裸 DSH**，结果：
 
-| Metric | With suite | Bare DSH | Diff |
+| 指标 | 装套件 | 裸 DSH | 差距 |
 |---|---|---|---|
-| **Total time** | 8.6 min | 12.8 min | **49% faster** |
-| LLM calls | 51 | 61 | -20% |
-| Tool calls | 59 | 67 | -14% |
-| **Estimated total tokens** | ~41,000 | ~73,000 | **44% fewer** |
-| Reasoning chunks | 401 | 1,163 | -65% |
+| **总耗时** | 8.6 分钟 | 12.8 分钟 | **速度提升 49%** |
+| LLM 调用次数 | 51 次 | 61 次 | 少 20% |
+| 工具调用次数 | 59 次 | 67 次 | 少 14% |
+| **估算总 token** | ~41,000 | ~73,000 | **省 44% 流量** |
+| 反复推理次数 | 401 | 1,163 | 少 65% |
 
-**What you notice in practice**: with the suite, the agent stops retrying the same broken approach (it automatically switches), distills working commands into reusable scripts, and asks you before acting at key decision points. Bare DSH retried the same problem 13 times, never distilled anything, and never consulted you.
+**实际体验差距**：装套件后，遇到问题不硬磕（会自动换思路）、把好用的命令沉淀成脚本复用、关键节点会先问你再动手；裸 DSH 会在同一个问题上反复试 13 次、不沉淀方法、也不征求你意见。
 
-> ⚠️ **Disclaimer**: n=1 per group; tokens are character-estimated (±20%); **not broadly tested yet** — the direction is evidenced, exact numbers await more samples and real API billing data.
+> ⚠️ **声明**：每组只测了 1 次（n=1），token 是按日志估算的（误差约 ±20%），**还没有大规模测试**——方向有证据，具体数字等更多样本和真实账单校准。
 
 ---
 
-## What it fixes
+## 解决什么问题
 
-DSH is full-featured but **not smart by default**: empty system prompt, stubborn retries on failure, skills installed but never used, todo tool ignored. This suite fixes it:
+DSH 功能齐全，但**不够聪明**：系统提示词是空的、失败了会死磕、技能装了不用、规划工具爱用不用。本套件用四层补齐：
 
-| Layer | What it does |
+| 层 | 作用 |
 |---|---|
-| **Discipline layer** (8 plugins) | failure interception, forced reflection, task planning, memory dedup |
-| **Hub** (discipline-hub) | shared failure log + reminder throttling — plugins don't collide, issues are traceable |
-| **Tools layer** (2 plugins) | instant file lookup, env health check |
-| **Skill layer** (6 skills) | on-demand auto-loading — know what to do on errors, find things fast |
+| **纪律层**（8 个插件） | 失败拦截、强制反思、任务规划、记忆去重 |
+| **协作中枢**（discipline-hub） | 统一失败记录 + 提醒限流——插件不打架、问题可追溯 |
+| **工具层**（2 个插件） | 秒级找文件、环境体检 |
+| **技能层**（6 个技能） | 按需自动加载——出错知道怎么办、找东西快 |
 
 ---
 
-## Architecture
+## 架构
 
-### Installed via Option 1 (plugin manager) — all plugins in one inline patch
+### 方式一安装（插件管理器）——所有插件内联在一个配置
 
 ```
 cordis.patch.yml
-├─ discipline-hub          hub (failure log / reminder throttle / turn stats)
-├─ anti-stuck              stuck-loop guard: no repeat same-arg retries, force new approach
-├─ dsh-env-triage          problem tracing: stop & report when several schemes fail
-├─ dsh-plan-discipline     task planning: remind to create a plan for multi-step tasks
-├─ dsh-memory              cross-session memory: auto-dedup, anti-bloat
-├─ skill-evolver           experience distillation: failure → solution → saved skill
-├─ dsh-discipline          11 execution rules injected every turn
-├─ dsh-skill-loader        skill usage boost: on-demand catalog + keyword summoning
-├─ dsh-skill-provider      runtime skill registry: the 6 bundled skills resolve in-package
-├─ dsh-cordis-discipline   dynamic-plugin guardrail: no run before define, no undefine before stop
-├─ dsh-fast-locate         file lookup: parallel multi-directory scan
-└─ dsh-env-check-tool      env health check: 9 checks
+├─ discipline-hub          协作中枢（失败记录 / 提醒限流 / 回合统计）
+├─ anti-stuck              死磕拦截：同样的错误不让重复试、强制换思路
+├─ dsh-env-triage          问题溯源：几个方案都失败就停下来报告
+├─ dsh-plan-discipline     任务规划：多步骤任务提醒建计划
+├─ dsh-memory              跨会话记忆：自动去重、防膨胀
+├─ skill-evolver           经验沉淀：失败→解法→自动存成技能
+├─ dsh-discipline          执行规则：每轮注入 11 条做事纪律
+├─ dsh-skill-loader        技能调用：按需提醒用技能
+├─ dsh-skill-provider      技能注册：6 个内置技能随包直接可用
+├─ dsh-cordis-discipline   插件使用规范：防止乱装乱卸载
+├─ dsh-fast-locate         找文件工具：一次扫描多个目录
+└─ dsh-env-check-tool      环境体检工具：9 项检查
 ```
 
-### Installed via Option 2 (script install) — grouped into boards
+### 方式二安装（脚本安装）——插件分组为子板
 
 ```
-cordis.patch.yml (home patch)
-├─ discipline-hub              hub, loaded first (failure log / reminder throttle / turn stats)
-├─ cordis:include → discipline-board.cordis.yml   (8 discipline plugins)
-│  ├─ anti-stuck               stuck-loop guard
-│  ├─ dsh-env-triage           problem tracing
-│  ├─ dsh-plan-discipline      task planning
-│  ├─ dsh-memory               memory dedup
-│  ├─ skill-evolver            experience distillation
-│  ├─ dsh-discipline           11 execution rules
-│  ├─ dsh-skill-loader         skill usage boost
-│  └─ dsh-cordis-discipline    dynamic-plugin guardrail
-└─ cordis:include → tools-board.cordis.yml        (2 tool plugins)
-   ├─ dsh-fast-locate          file lookup
-   └─ dsh-env-check-tool       env health check
+cordis.patch.yml（主配置）
+├─ discipline-hub              协作中枢，最先加载（失败记录 / 提醒限流 / 回合统计）
+├─ cordis:include → discipline-board.cordis.yml   （纪律组，8 个插件）
+│  ├─ anti-stuck               死磕拦截
+│  ├─ dsh-env-triage           问题溯源
+│  ├─ dsh-plan-discipline      任务规划
+│  ├─ dsh-memory               记忆去重
+│  ├─ skill-evolver            经验沉淀
+│  ├─ dsh-discipline           11 条执行纪律
+│  ├─ dsh-skill-loader         技能调用
+│  └─ dsh-cordis-discipline    插件使用规范
+└─ cordis:include → tools-board.cordis.yml        （工具组，2 个插件）
+   ├─ dsh-fast-locate          找文件工具
+   └─ dsh-env-check-tool       环境体检工具
 ```
 
-The board layout makes plugin cooperation structural: the discipline group shares the hub's unified failure log and reminder pipeline, working as one suite instead of in isolation.
+子板布局让插件协作成为结构保证：纪律组通过协作中枢共享统一的失败记录与提醒通道，作为一个整体协同工作，而不是各自为战。
 
 ---
 
-## Installation
+## 安装
 
-**Prerequisites**: DSH installed and initialized; `pnpm` available (DSH's plugin manager).
+**前置要求**：已安装 DSH 并初始化过 `~/.dsh`；需要 `pnpm`（DSH 插件管理器）。
 
-**Choose before you install** — the two options differ in how plugins are organized:
+**先看这里：两种方式怎么选？** 区别在插件的组织方式：
 
-| | Option 1: plugin manager (official) | Option 2: script install |
+| | 方式一：插件管理器（官方） | 方式二：脚本安装 |
 |---|---|---|
-| Command | `dsh plugin add ...` | paste one PowerShell line |
-| Plugin organization | all plugins in one inline config | grouped into `discipline-board` (discipline) + `tools-board` (tools) boards |
-| Plugin cooperation | plugins work independently | **stronger** — discipline plugins share one failure log & reminder pipeline, working as one suite |
+| 命令 | `dsh plugin add ...` | 粘贴一行 PowerShell |
+| 插件组织 | 全部内联在一个配置 | 分组为 `discipline-board`（纪律组）+ `tools-board`（工具组）两个子板 |
+| 插件协同 | 各插件独立工作 | **更强**——纪律插件共享统一的失败记录与提醒通道，作为一个整体配合 |
 
-> 💡 **Why boards are the better architecture**: the plugins are not meant to work in isolation — one traces the root cause, one distills the lesson, one reminds you to plan. Boards make this cooperation a **structural guarantee** (plugins belong to the same group and share the same facilities by construction) instead of leaving it to chance. Discipline and tools are physically separated with clear boundaries, so adding your own plugin later has an obvious home; groups start/stop as a whole, which makes upgrades and troubleshooting simpler.
+> 💡 **为什么子板是更好的方案**：这些插件不是各干各的——一个定位根因、一个沉淀经验、一个提醒你先列计划。子板把这种协作变成**结构保证**（插件天然属于同一组、共享同一套设施），而不是靠运气；纪律组和工具组物理分离、边界清楚，以后想加自己的插件也知道放哪；插件按组整体启停，升级排查更省心。
 
-### Option 1: via DSH's plugin manager (official)
+### 方式一：DSH 插件管理器安装（官方方式）
 
 ```bash
 dsh plugin --profile web add github:chenssyonly/cleverer-dsh-fixed#master-fixed
-# headless instead:  dsh plugin --profile headless add github:chenssyonly/cleverer-dsh-fixed#master-fixed
+# headless 用户：  dsh plugin --profile headless add github:chenssyonly/cleverer-dsh-fixed#master-fixed
 ```
 
-No build step — plugins and skills are ready as soon as the command finishes. Uninstall:
+无需构建——命令跑完插件和技能直接可用。卸载：
 
 ```bash
 dsh plugin --profile web remove cleverer-dsh
 ```
 
-### Option 2: one-command script (PowerShell 7+)
+### 方式二：一键脚本安装（需 PowerShell 7+）
 
-Paste this into PowerShell (auto-downloads the release zip → extracts → installs → cleans up):
+在 PowerShell 里粘贴这一行（自动下载发布包 → 解压 → 安装 → 清理临时文件）：
 
 ```powershell
 $u = 'https://github.com/chenssyonly/cleverer-dsh-fixed/archive/refs/heads/master-fixed.zip'
@@ -168,21 +165,19 @@ pwsh -File "$d\cleverer-dsh-fixed-master-fixed\install.ps1"
 Remove-Item $z, $d -Recurse -Force
 ```
 
-> ⚠️ **Pick ONE install method.** Installing both applies every plugin twice (duplicated behavior, premature denials). Uninstall one before switching to the other.
+> ⚠️ **两种安装方式二选一。** 同时安装 = 每个插件被加载两次（行为重复、提前误判）。切换方式前先卸载另一种。
 
-#### Uninstall (Option 2)
+#### 方式二卸载
 
 ```powershell
-# 1. Restore the config backup install auto-created (if you had no
-#    cordis.patch.yml before, the backup is an empty [] patch = pre-install state)
+# 1. 还原安装时自动备份的配置（安装前没有 cordis.patch.yml 的，备份是空 []，还原=回到安装前状态）
 $dshHome = Join-Path $HOME '.dsh'
-if (-not (Test-Path $dshHome)) { Write-Host "Not found: $dshHome — aborting"; exit 1 }
+if (-not (Test-Path $dshHome)) { Write-Host "未找到 $dshHome，已中止"; exit 1 }
 $bak = Get-ChildItem "$dshHome\cordis.patch.yml.bak-cleverer-*" |
        Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if ($bak) { Copy-Item $bak.FullName "$dshHome\cordis.patch.yml" -Force }
 
-# 2. Remove ONLY the files cleverer-dsh installed (explicit list — your own
-#    plugins/skills in the same folders are left untouched)
+# 2. 只删除 cleverer-dsh 安装的文件（精确清单——你自己装的插件/技能在同一目录也不会被误删）
 $plugins = @('_shared','anti-stuck','discipline-hub','dsh-cordis-discipline','dsh-discipline',
              'dsh-env-check-tool','dsh-env-triage','dsh-fast-locate','dsh-memory',
              'dsh-plan-discipline','dsh-skill-loader','dsh-skill-provider','skill-evolver')
@@ -192,52 +187,52 @@ foreach ($s in $skills) { Remove-Item "$dshHome\skills\$s.md" -ErrorAction Silen
 Remove-Item "$dshHome\discipline-board.cordis.yml", "$dshHome\tools-board.cordis.yml" -ErrorAction SilentlyContinue
 Remove-Item "$dshHome\scripts\dsh-env-check.mjs" -ErrorAction SilentlyContinue
 
-# 3. Restart DSH
+# 3. 重启 DSH
 ```
 
-All deletions are scoped to `$HOME\.dsh` (your own user directory, never a system path), and only the files listed above are touched.
+所有删除都限定在 `$HOME\.dsh`（你自己的用户目录，绝不可能是系统路径），且只碰上面列出的文件。
 
 ---
 
-## Plugins
+## 插件一览
 
-| Plugin | Problem it solves | When it triggers |
+| 插件 | 解决什么问题 | 什么时候触发 |
 |---|---|---|
-| `anti-stuck` | stubbornly retrying the same failing command | ≥2 same-arg fails → deny; ≥3 turn fails → remind; ≥5 → force reflection |
-| `dsh-env-triage` | param-tweaking loops, going in circles | ≥2 schemes fail → trace card; ≥3 → stop & report |
-| `dsh-plan-discipline` | todo tool ignored | multi-step task without plan → remind; ≥3 fails & stale plan → refresh |
-| `dsh-memory` | memory bloat, force-write abuse | dedup before write + 60s window dedup |
-| `skill-evolver` | junk skills being saved | generalization gate before persisting |
-| `dsh-discipline` | empty system prompt | injects 11 execution rules every turn |
-| `dsh-skill-loader` | skills installed but never used | available-skills reminder at task start + keyword summoning |
-| `dsh-cordis-discipline` | dynamic-plugin misuse | precondition checks (no run before define, no undefine before stop) |
-| `discipline-hub` | plugins each doing their own thing, reminder spam | unified failure log + reminder throttle |
-| `dsh-fast-locate` | slow file lookup | one call, parallel multi-directory scan |
-| `dsh-env-check-tool` | guessing at environment issues | one-shot 9-point env health check |
+| `anti-stuck` | 死磕：同一个命令反复失败还硬试 | 同一错误 ≥2 次 → 拦住；一次任务失败 ≥3 次 → 提醒；≥5 次 → 强制停下来反思 |
+| `dsh-env-triage` | 换着参数试错、绕圈圈 | ≥2 个方案都失败 → 提示查原因；≥3 个 → 停下报告 |
+| `dsh-plan-discipline` | 任务规划工具爱用不用 | 多步骤任务没建计划 → 提醒；失败 ≥3 次且计划没更新 → 强制刷新 |
+| `dsh-memory` | 记忆重复膨胀、乱用强制写入 | 写入前查重 + 60 秒窗口去重 |
+| `skill-evolver` | 沉淀垃圾技能 | 存技能前过"泛化门槛"，路径名/临时内容直接拒收 |
+| `dsh-discipline` | 系统提示词是空的 | 每轮注入 11 条执行纪律 |
+| `dsh-skill-loader` | 技能装了从来不用 | 任务开头提醒可用技能 + 关键词点名 |
+| `dsh-cordis-discipline` | 动态插件乱装乱卸 | 前置检查（没定义不许运行、没停止不许卸载） |
+| `discipline-hub` | 插件各管各的、提醒刷屏 | 统一记录失败 + 提醒限流 |
+| `dsh-fast-locate` | 找文件慢 | 一条命令并行扫描多个目录 |
+| `dsh-env-check-tool` | 环境问题全靠猜 | 一键跑 9 项环境体检 |
 
 ---
 
-## Built-in skills
+## 内置技能
 
-| Skill | Purpose |
+| 技能 | 用途 |
 |---|---|
-| `dsh-error-protocol` | 6-step error handling (classify → diagnose → decide → verify → distill) |
-| `dsh-error-triage` | error lookup table: which error maps to which command |
-| `dsh-fast-lookup` | fast file lookup methodology |
-| `debug-by-root-cause` | find the root cause first, don't blindly retry |
-| `local-first` | verify locally before guessing online |
-| `plan-before-execute` | plan before acting, keep the plan updated |
+| `dsh-error-protocol` | 出错后的六步处理流程（分类→诊断→决策→验证→沉淀） |
+| `dsh-error-triage` | 错误速查表：什么错对应什么命令 |
+| `dsh-fast-lookup` | 快速找文件的方法论 |
+| `debug-by-root-cause` | 排查问题先找根因，不盲目试 |
+| `local-first` | 能本地验证就不上网猜 |
+| `plan-before-execute` | 动手前先列计划，边做边更新 |
 
 ---
 
-## Known limitations
+## 已知限制
 
-- Verified on **Windows + PowerShell** only; Linux/macOS untested (plugins are cross-platform, install scripts are PowerShell)
-- Never modifies DSH source code; only config injection and skill injection
-- Headless mode: some features limited (no web server → some web-dependent features skipped)
+- 只在 **Windows + PowerShell** 上验证过；Linux/macOS 没测（插件本身跨平台，安装脚本是 PowerShell）
+- 不修改 DSH 源码；只通过配置注入和技能注入
+- headless 模式部分功能受限（无网页服务 → 部分网页相关功能跳过）
 
 ---
 
-## License
+## 许可证
 
 MIT © 2026 cleverer-dsh contributors
